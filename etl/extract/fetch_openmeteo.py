@@ -15,9 +15,8 @@ from typing import Dict, List, Iterable
 import requests
 import pandas as pd
 
-# ------------------------------
+
 # Đường dẫn thư mục project
-# ------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parents[2]  # weather_dw_project/
 RAW_DIR = PROJECT_ROOT / "data" / "raw" / "openmeteo"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
@@ -37,9 +36,8 @@ HOURLY_VARS = [
     "weathercode",          # mã hiện tượng (mưa, bão...)
 ]
 
-# ------------------------------
+
 # Khai báo thành phố (lat/lon)
-# ------------------------------
 @dataclass(frozen=True)
 class City:
     location_id: int
@@ -153,10 +151,8 @@ def filter_every_2h(df: pd.DataFrame) -> pd.DataFrame:
     """Giữ bản ghi cách 2 giờ một lần (00,02,04,...)"""
     return df[df["datetime_utc"].dt.hour % 2 == 0].copy()
 
-# ------------------------------
-# Các hàm chính
-# ------------------------------
 
+# Các hàm chính
 def fetch_city_year(city: City, year: int, hourly_vars: List[str]) -> Path:
     """Tải dữ liệu 1 city trong 1 năm"""
     url = build_url(city.lat, city.lon, year, hourly_vars)
@@ -207,10 +203,8 @@ def merge_to_processed(cities: List[str], start_year: int, end_year: int, downsa
     print(f"[DONE] {len(merged):,} rows → {out_path}")
     return out_path
 
-# ------------------------------
-# CLI (command-line interface)
-# ------------------------------
 
+# CLI (command-line interface)
 def parse_args():
     parser = argparse.ArgumentParser(description="Tải dữ liệu Open-Meteo ERA5 (hourly)")
     parser.add_argument("--start", type=int, required=True, help="Năm bắt đầu, ví dụ: 2018")
