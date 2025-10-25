@@ -130,6 +130,10 @@ def ensure_full_hour_grid_and_fill(df: pd.DataFrame) -> pd.DataFrame:
         # hướng gió: ffill/bfill nhẹ (≤3 giờ). 
         if "wind_dir_deg" in g.columns:
             g["wind_dir_deg"] = g["wind_dir_deg"].ffill(limit=3).bfill(limit=3)
+
+            # Chuẩn hoá góc về [0, 360), xử lý cả 360 và giá trị âm nếu có
+            g["wind_dir_deg"] = (g["wind_dir_deg"] % 360 + 360) % 360
+            
         # mã thời tiết: ffill/bfill
         if "weather_code" in g.columns:
             g["weather_code"] = g["weather_code"].ffill().bfill()
