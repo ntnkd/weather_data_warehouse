@@ -1,0 +1,5 @@
+type_id,type_name,description
+1,Typhoon,Bão (≥ 118 km/h)
+2,Severe Tropical Storm,Áp thấp nhiệt đới mạnh 
+3,Tropical Storm,Áp thấp nhiệt đới
+4,Tropical Depression,Áp thấp nhiệt đới yếu 

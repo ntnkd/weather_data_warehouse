@@ -1,63 +1,165 @@
-# Weather Data Warehouse
+# WEATHER DATA WAREHOUSE & AI FORECASTING SYSTEM
 
-Hệ thống Data Warehouse thu thập, xử lý và phân tích dữ liệu thời tiết cho 5 tỉnh thành miền Trung Việt Nam (2018-2024).
+Phân tích – Dự báo – Trực quan hóa xu hướng thời tiết miền Trung Việt Nam
 
-## 📊 Tổng quan
 
-Dự án xây dựng một hệ thống Data Warehouse hoàn chỉnh để:
-- Thu thập dữ liệu thời tiết từ **Open-Meteo ERA5** (hourly data)
-- Thu thập dữ liệu bão từ **IBTrACS** (tropical cyclone tracks)
-- Xử lý và chuẩn hóa dữ liệu
-- Load vào PostgreSQL với schema chuẩn
-- Tạo các view cho Power BI dashboard
+## Kiến trúc tổng thể hệ thống
+Nguồn dữ liệu
+   ↓
+ETL / ELT
+   ↓
+PostgreSQL Data Warehouse
+   ├── Fact Weather
+   ├── Fact Disaster
+   ├── Fact Forecast (AI)
+   ↓
+AI Forecasting (XGBoost)
+   ↓
+Power BI Dashboards
 
-## 🏗️ Kiến trúc hệ thống
+## Thiết kế Data Warehouse
+1. Dimensions
 
-```
-weather_dw/
-├── data/                    # Dữ liệu
-│   ├── raw/                 # Dữ liệu thô
-│   │   ├── openmeteo/       # Dữ liệu thời tiết từ Open-Meteo
-│   │   └── ibtracs/         # Dữ liệu bão từ IBTrACS
-│   ├── staging/             # Dữ liệu staging
-│   └── processed/           # Dữ liệu đã xử lý
-├── etl/                     # ETL Pipeline
-│   ├── extract/            # Extract scripts
-│   ├── transform/          # Transform scripts
-│   └── load/               # Load scripts
-├── db/                     # Database schema
-│   ├── ddl/                # Data Definition Language
-│   ├── dml/                # Data Manipulation Language
-│   └── seeds/              # Seed data
-├── reports/                # Báo cáo và dashboard
-│   ├── dashboards/         # Power BI dashboards
-│   ├── figures/            # Biểu đồ và hình ảnh
-│   └── sql_queries/        # SQL queries
-└── utils/                  # Utilities
-    ├── config.py           # Cấu hình
-    ├── data_utils.py       # Tiện ích xử lý dữ liệu
-    └── db_utils.py         # Tiện ích database
-```
+dim_location: Thông tin địa lý (tỉnh, thành phố, tọa độ)
 
-## 🎯 Dữ liệu thu thập
+dim_datetime: Thời gian chuẩn hóa theo giờ (UTC)
 
-### Thời tiết (Open-Meteo ERA5)
-- **5 tỉnh thành**: Đông Hà, Huế, Quảng Ngãi, Tam Kỳ, Đà Nẵng
-- **Thời gian**: 2018-2024 (hourly data)
-- **Biến số**:
-  - Nhiệt độ (°C)
-  - Độ ẩm (%)
-  - Lượng mưa (mm)
-  - Tốc độ gió (m/s)
-  - Hướng gió (°)
-  - Độ che mây (%)
-  - Áp suất (hPa)
-  - Mã thời tiết (WMO)
+dim_eventtype: Loại thiên tai (bão, áp thấp, lũ…)
 
-### Bão (IBTrACS)
-- **Dữ liệu bão**: Track, intensity, category
-- **Thời gian**: 2018-2024
-- **Thông tin**: Tên bão, vị trí, cường độ, áp suất
+
+2. Fact Tables
+
+fact_weather: Dữ liệu thời tiết quan trắc theo giờ
+
+fact_disaster_track: Track di chuyển bão
+
+fact_impact: Mức độ ảnh hưởng bão theo địa điểm & thời gian
+
+fact_weather_forecast: Kết quả dự đoán của AI
+
+
+
+## Mô hình AI dự đoán thời tiết
+1. Bài toán
+
+Bài toán dự đoán được xác định là Time Series Regression, trong đó:
+
+Input: dữ liệu thời tiết quá khứ + yếu tố thời gian
+Output: giá trị thời tiết trong tương lai
+
+2. Mô hình sử dụng
+
+XGBoost Regressor
+
+Lý do lựa chọn:
+
+Hoạt động tốt với dữ liệu tabular
+Không yêu cầu dữ liệu liên tục
+Khả năng học quan hệ phi tuyến
+Huấn luyện nhanh, dễ giải thích
+
+3. Feature Engineering
+
+Lag features: 1h, 3h, 6h, 24h
+
+Rolling statistics:
+
+Trung bình nhiệt độ
+Tổng lượng mưa
+
+Time features:
+
+Giờ, ngày, tháng, quý
+Mùa (phù hợp khí hậu Việt Nam)
+
+Không gian:
+
+location_id (đại diện khác biệt khí hậu vùng)
+
+5.4 Đánh giá mô hình
+
+Các chỉ số sử dụng:
+
+MAE (Mean Absolute Error)
+RMSE (Root Mean Squared Error)
+R² Score
+
+Kết quả dự đoán được lưu vào bảng fact_weather_forecast để phục vụ phân tích tiếp theo.
+
+## Power BI Dashboards
+
+Hệ thống Power BI gồm 7 trang phân tích chính:
+
+Overview KPI:
+Nhiệt độ, mưa, gió tổng quan
+
+Xu hướng theo thời gian:
+Theo tháng, năm
+
+So sánh theo mùa:
+Mùa mưa – mùa khô – chuyển mùa
+
+So sánh giữa các tỉnh:
+Xếp hạng theo nhiệt độ, mưa, gió
+
+Thời tiết cực đoan:
+Nắng nóng, mưa lớn, gió mạnh
+
+Ảnh hưởng bão:
+Tần suất & mức độ ảnh hưởng
+
+Forecast vs Actual:
+Đánh giá độ chính xác mô hình AI
+
+
+
+## Cấu trúc thư mục (tham khảo)
+📁weather_dw
+    └── 📁data
+        └── 📁processed
+            ├── Fact_Weather_merged.csv
+            ├── quality_report.csv
+        └── 📁raw
+            └── 📁ibtracs
+                ├── dim_disaster.csv
+                ├── fact_disaster_track.csv
+            └── 📁openmeteo
+                └── 📁Da_Nang
+                └── 📁Dong_Ha
+                └── 📁Hue
+                └── 📁Quang_Ngai
+                └── 📁Tam_Ky
+        └── 📁staging
+            ├── dim_datetime.csv
+            ├── dim_disaster.csv
+            ├── dim_eventtype.csv
+            ├── dim_location.csv
+            ├── fact_disaster_track.csv
+            ├── fact_impact.csv
+            ├── fact_weather.csv
+    └── 📁etl
+        └── 📁extract
+            ├── fetch_ibtracs.py
+            ├── fetch_openmeteo.py
+        └── 📁load
+            ├── load_to_postgres.py
+            ├── tempCodeRunnerFile.py
+        └── 📁transform
+            ├── clean_ibtracs.py
+            ├── clean_weather.py
+    └── 📁Forecast
+        ├── Weather Forecast.py
+    └── 📁notebooks
+    └── 📁utils
+        ├── config.py
+        ├── data_utils.py
+        ├── db_utils.py
+    ├── .env
+    ├── README.md
+    └── requirements.txt
+
+
+
 
 ## 🚀 Cài đặt và chạy
 
@@ -85,10 +187,10 @@ pip install -r requirements.txt
 
 ```bash
 # Tạo database PostgreSQL
-createdb weather_dw
+createdb weather_d_w
 
 # Chạy DDL scripts (nếu có)
-psql -d weather_dw -f db/ddl/schema.sql
+psql -d weather_d_w -f db/ddl/schema.sql
 ```
 
 ### 3. Chạy ETL Pipeline
@@ -97,10 +199,10 @@ psql -d weather_dw -f db/ddl/schema.sql
 
 ```bash
 # Thu thập dữ liệu thời tiết (2018-2024)
-python etl/extract/fetch_openmeteo.py --start 2018 --end 2024
+python etl/extract/fetch_openmeteo.py 
 
 # Thu thập dữ liệu bão
-python etl/extract/fetch_ibtracs.py --start 2018 --end 2024
+python etl/extract/fetch_ibtracs.py 
 ```
 
 #### Transform - Xử lý dữ liệu
@@ -110,7 +212,7 @@ python etl/extract/fetch_ibtracs.py --start 2018 --end 2024
 python etl/transform/clean_weather.py
 
 # Xử lý dữ liệu bão
-python etl/transform/clean_disaster.py
+python etl/transform/clean_ibtracs.py
 ```
 
 #### Load - Load vào database
@@ -120,92 +222,8 @@ python etl/transform/clean_disaster.py
 python etl/load/load_to_postgres.py
 ```
 
-### 4. Chạy toàn bộ pipeline
+### Dự đoán
 
 ```bash
-# Chạy ETL pipeline hoàn chỉnh
-python etl/pipeline.py
+python Forecast/Weather Forecast.py
 ```
-
-## 📊 Database Schema
-
-### Dimension Tables
-- **dim_location**: Thông tin địa điểm (5 tỉnh thành)
-- **dim_date**: Thông tin ngày tháng
-- **dim_month**: Thông tin tháng và mùa
-- **dim_eventtype**: Loại sự kiện thời tiết
-
-### Fact Tables
-- **fact_weather**: Dữ liệu thời tiết hourly
-- **fact_disaster**: Thông tin bão
-- **fact_disaster_track**: Track bão theo thời gian
-- **fact_impact**: Ảnh hưởng bão đến các địa điểm
-
-### Materialized Views
-- **mv_weather_daily**: Tổng hợp dữ liệu theo ngày
-- **mv_weather_monthly**: Tổng hợp dữ liệu theo tháng
-- **mv_weather_impact_daily**: Ảnh hưởng bão theo ngày
-
-### Power BI Views
-- **vw_pbi_daily**: View cho dashboard xu hướng thời tiết
-- **vw_pbi_monthly**: View cho dashboard mùa vụ
-- **vw_pbi_impact_daily**: View cho dashboard ảnh hưởng bão
-
-## 📈 Power BI Dashboard
-
-### Trang 1: Xu hướng thời tiết (Daily)
-- Biểu đồ nhiệt độ, mưa, gió theo ngày
-- So sánh giữa các tỉnh thành
-- Xu hướng thời tiết theo thời gian
-
-### Trang 2: Mùa vụ & xu hướng tháng (Monthly)
-- Phân tích theo mùa (Xuân, Hạ, Thu, Đông)
-- So sánh với dữ liệu khí hậu (climatology)
-- Xu hướng tháng và năm
-
-### Trang 3: Ảnh hưởng bão (Impact Analysis)
-- Phân tích ảnh hưởng bão đến các địa điểm
-- So sánh thời tiết khi có bão vs không có bão
-- Track bão và cường độ
-
-## 🛠️ Công nghệ sử dụng
-
-- **Python**: ETL pipeline, data processing
-- **PostgreSQL**: Data warehouse
-- **Pandas**: Data manipulation
-- **Requests**: API calls
-- **Power BI**: Visualization và dashboard
-
-## 📁 Cấu trúc dữ liệu
-
-### Raw Data
-```
-data/raw/
-├── openmeteo/
-│   ├── Da_Nang/
-│   │   ├── 2018.csv
-│   │   ├── 2019.csv
-│   │   └── ...
-│   ├── Dong_Ha/
-│   └── ...
-└── ibtracs/
-    ├── fact_disaster.csv
-    └── fact_disaster_track.csv
-```
-
-### Processed Data
-```
-data/processed/
-├── Fact_Weather_merged.csv
-├── quality_report.csv
-└── ibtracs/
-    ├── fact_disaster.csv
-    └── fact_disaster_track.csv
-```
-
-
-
-
-
-
-
